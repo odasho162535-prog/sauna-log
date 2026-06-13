@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a3a4a">
+<title>サウナログ</title>
+<style>
+:root {
+  --bg: #0f2635;
+  --bg2: #1a3a4a;
+  --bg3: #1f4558;
+  --surface: #22505f;
+  --border: rgba(255,255,255,0.1);
+  --text: #e8f4f8;
+  --text2: #9bbfcc;
+  --text3: #6a96a8;
+  --accent: #4ecdc4;
+  --accent2: #2a9d8f;
+  --gold: #f4c542;
+  --gold-half: #f4c54288;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system,'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif; overscroll-behavior: none; }
+#app { display: flex; flex-direction: column; height: 100dvh; }
+
+/* Header */
+.header { padding: 14px 16px 12px; background: var(--bg2); border-bottom: 0.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.header-title { font-size: 18px; font-weight: 600; color: var(--accent); }
+.header-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+.header-btn { background: var(--bg3); border: 0.5px solid var(--border); color: var(--text2); font-size: 13px; padding: 6px 12px; border-radius: 20px; cursor: pointer; font-family: inherit; }
+
+/* Tabbar */
+.tabbar { display: flex; background: var(--bg2); border-bottom: 0.5px solid var(--border); flex-shrink: 0; }
+.tab { flex: 1; padding: 10px 0; text-align: center; font-size: 12px; color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-icon { font-size: 18px; display: block; margin-bottom: 2px; }
+
+/* Content */
+.content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 32px; }
+.page { display: none; }
+.page.active { display: block; }
+.form-wrap { padding: 14px 14px 0; }
+
+/* Section */
+.section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--text3); text-transform: uppercase; margin: 18px 0 8px; }
+.section-label:first-child { margin-top: 0; }
+
+/* Card */
+.card { background: var(--bg2); border-radius: var(--radius); border: 0.5px solid var(--border); overflow: hidden; margin-bottom: 8px; }
+
+/* Meta fields */
+.meta-grid { display: grid; }
+.meta-grid.c2 { grid-template-columns: 1fr 1fr; }
+.meta-grid.c3 { grid-template-columns: 1fr 1fr 1fr; }
+.field { padding: 10px 12px; border-bottom: 0.5px solid var(--border); border-right: 0.5px solid var(--border); }
+.field:last-child, .meta-grid.c2 .field:nth-child(2n), .meta-grid.c3 .field:nth-child(3n) { border-right: none; }
+.meta-grid.c3 .field:nth-child(2) { border-right: 0.5px solid var(--border); }
+.field.no-border-b { border-bottom: none; }
+.field-lbl { font-size: 10px; color: var(--text3); margin-bottom: 4px; }
+.field input { width: 100%; background: none; border: none; outline: none; color: var(--text); font-size: 15px; font-family: inherit; }
+.field input::placeholder { color: var(--text3); }
+
+/* Toggle row */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; }
+.toggle-label { font-size: 14px; color: var(--text); }
+.toggle-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.toggle-wrap { display: flex; gap: 0; background: var(--bg3); border-radius: 20px; border: 0.5px solid var(--border); overflow: hidden; }
+.toggle-opt { padding: 7px 14px; font-size: 13px; color: var(--text2); cursor: pointer; border: none; background: none; font-family: inherit; white-space: nowrap; }
+.toggle-opt.on { background: var(--accent2); color: #fff; border-radius: 20px; }
+
+/* Duration select */
+.dur-wrap { display: flex; gap: 8px; padding: 10px 12px; flex-wrap: wrap; }
+.dur-btn { padding: 7px 14px; border-radius: 20px; font-size: 13px; background: var(--bg3); border: 0.5px solid var(--border); color: var(--text2); cursor: pointer; font-family: inherit; }
+.dur-btn.on { background: rgba(78,205,196,0.15); border-color: var(--accent); color: var(--accent); }
+
+/* Section card for ratings */
+.section-card { background: var(--bg2); border-radius: var(--radius); border: 0.5px solid var(--border); overflow: hidden; margin-bottom: 10px; }
+.section-head { padding: 9px 14px; background: var(--bg3); border-bottom: 0.5px solid var(--border); display: flex; align-items: center; gap: 8px; }
+.section-head-icon { font-size: 16px; }
+.section-head-text { font-size: 13px; font-weight: 600; color: var(--text2); }
+.rating-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 0.5px solid var(--border); gap: 8px; }
+.rating-row:last-child { border-bottom: none; }
+.rating-name { font-size: 14px; color: var(--text); flex: 1; min-width: 0; }
+
+/* Half-star rating */
+.half-stars { display: flex; gap: 2px; flex-shrink: 0; }
+.hstar { position: relative; width: 32px; height: 32px; cursor: pointer; flex-shrink: 0; }
+.hstar svg { width: 32px; height: 32px; display: block; }
+.hstar-left, .hstar-right { position: absolute; top: 0; height: 100%; width: 50%; }
+.hstar-left { left: 0; }
+.hstar-right { right: 0; }
+.hstar-val { font-size: 11px; color: var(--text3); min-width: 22px; text-align: right; flex-shrink: 0; align-self: center; }
+
+/* Total */
+.total-card { background: var(--bg2); border-radius: var(--radius); border: 0.5px solid var(--border); padding: 14px 16px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+.total-lbl { font-size: 13px; color: var(--text2); }
+.total-right { display: flex; align-items: center; gap: 10px; }
+.total-stars-str { color: var(--gold); font-size: 18px; letter-spacing: 1px; }
+.total-num { font-size: 22px; font-weight: 700; color: var(--text); }
+
+/* Tags */
+.tags-outer { background: var(--bg2); border-radius: var(--radius); border: 0.5px solid var(--border); margin-bottom: 8px; overflow: hidden; }
+.tag-category { border-bottom: 0.5px solid var(--border); }
+.tag-category:last-child { border-bottom: none; }
+.tag-cat-header { padding: 10px 14px; background: var(--bg3); font-size: 12px; font-weight: 600; color: var(--text2); display: flex; align-items: center; gap: 6px; cursor: pointer; justify-content: space-between; }
+.tag-cat-arrow { font-size: 12px; color: var(--text3); transition: transform 0.2s; }
+.tag-cat-arrow.open { transform: rotate(180deg); }
+.tag-cat-body { display: none; padding: 10px 12px; flex-wrap: wrap; gap: 7px; }
+.tag-cat-body.open { display: flex; }
+.tag { padding: 6px 11px; border-radius: 20px; font-size: 12px; background: var(--bg3); border: 0.5px solid var(--border); color: var(--text2); cursor: pointer; }
+.tag.on { background: rgba(78,205,196,0.15); border-color: var(--accent); color: var(--accent); }
+
+/* Btn */
+.btn-main { width: 100%; padding: 16px; border-radius: var(--radius); background: var(--accent2); border: none; color: #fff; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer; margin-top: 4px; margin-bottom: 16px; }
+.btn-main:active { opacity: 0.8; }
+
+/* Sheet */
+.sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; display: none; align-items: flex-end; }
+.sheet-overlay.open { display: flex; }
+.sheet { background: var(--bg2); border-radius: 20px 20px 0 0; width: 100%; max-height: 88dvh; display: flex; flex-direction: column; }
+.sheet-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto 0; flex-shrink: 0; }
+.sheet-header { padding: 14px 16px; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.sheet-title { font-size: 16px; font-weight: 600; }
+.sheet-close { background: var(--bg3); border: none; color: var(--text2); font-size: 13px; padding: 5px 12px; border-radius: 20px; cursor: pointer; font-family: inherit; }
+.sheet-scroll { flex: 1; overflow-y: auto; padding: 14px; }
+.tab-switch { display: flex; background: var(--bg3); border-radius: var(--radius-sm); padding: 3px; margin-bottom: 12px; }
+.tab-sw { flex: 1; padding: 8px; text-align: center; font-size: 13px; color: var(--text2); border-radius: var(--radius-sm); cursor: pointer; border: none; background: none; font-family: inherit; }
+.tab-sw.active { background: var(--bg2); color: var(--text); font-weight: 600; }
+.output-text { background: var(--bg); border-radius: var(--radius-sm); padding: 14px; font-size: 12px; line-height: 1.85; color: var(--text); white-space: pre-wrap; font-family: 'Courier New', monospace; border: 0.5px solid var(--border); min-height: 200px; }
+.sheet-actions { display: flex; gap: 10px; padding: 12px 14px; border-top: 0.5px solid var(--border); flex-shrink: 0; }
+.btn-copy { flex: 1; padding: 13px; border-radius: var(--radius-sm); background: var(--accent2); border: none; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.btn-share { padding: 13px 18px; border-radius: var(--radius-sm); background: var(--bg3); border: 0.5px solid var(--border); color: var(--text2); font-size: 22px; cursor: pointer; font-family: inherit; }
+
+/* History */
+.hist-wrap { padding: 14px; }
+.hist-empty { text-align: center; padding: 60px 20px; color: var(--text3); font-size: 15px; line-height: 2; }
+.hist-card { background: var(--bg2); border-radius: var(--radius); border: 0.5px solid var(--border); padding: 14px 16px; margin-bottom: 10px; cursor: pointer; position: relative; }
+.hist-card:active { background: var(--bg3); }
+.hist-name { font-size: 16px; font-weight: 600; color: var(--text); padding-right: 30px; }
+.hist-meta { font-size: 12px; color: var(--text3); margin-top: 3px; }
+.hist-score { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.hist-stars { color: var(--gold); font-size: 14px; }
+.hist-num { font-size: 13px; color: var(--text2); font-weight: 600; }
+.hist-del { position: absolute; top: 12px; right: 12px; background: none; border: none; color: var(--text3); font-size: 20px; padding: 4px; cursor: pointer; }
+::-webkit-scrollbar { width: 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div>
+      <div class="header-title">🧖 サウナログ</div>
+      <div class="header-sub">あなただけのサウナ記録</div>
+    </div>
+    <button class="header-btn" onclick="clearForm()">リセット</button>
+  </div>
+  <div class="tabbar">
+    <div class="tab active" onclick="switchTab('form')"><span class="tab-icon">✏️</span>記録</div>
+    <div class="tab" onclick="switchTab('history')"><span class="tab-icon">📋</span>履歴</div>
+  </div>
+  <div class="content">
+
+    <!-- 記録ページ -->
+    <div class="page active" id="page-form">
+      <div class="form-wrap">
+
+        <div class="section-label">施設情報</div>
+        <div class="card">
+          <div class="meta-grid c2">
+            <div class="field">
+              <div class="field-lbl">施設名</div>
+              <input id="f-name" type="text" placeholder="〇〇サウナ">
+            </div>
+            <div class="field">
+              <div class="field-lbl">訪問日</div>
+              <input id="f-date" type="date">
+            </div>
+          </div>
+          <div class="meta-grid c2">
+            <div class="field">
+              <div class="field-lbl">入浴料（円）</div>
+              <input id="f-price" type="number" inputmode="numeric" placeholder="1200">
+            </div>
+            <div class="field">
+              <div class="field-lbl">サウナ料（円）</div>
+              <input id="f-sauna-price" type="number" inputmode="numeric" placeholder="未入力→込み">
+            </div>
+          </div>
+          <div style="border-bottom:0.5px solid var(--border)">
+            <div class="field-lbl" style="padding:10px 12px 4px;">滞在時間</div>
+            <div class="dur-wrap" id="dur-wrap">
+              <button class="dur-btn" onclick="selectDur(this,'〜60分')">〜60分</button>
+              <button class="dur-btn" onclick="selectDur(this,'60〜90分')">60〜90分</button>
+              <button class="dur-btn" onclick="selectDur(this,'90〜120分')">90〜120分</button>
+              <button class="dur-btn" onclick="selectDur(this,'120分以上')">120分以上</button>
+            </div>
+          </div>
+          <div class="meta-grid c2">
+            <div class="field no-border-b">
+              <div class="field-lbl">タオル</div>
+              <div style="display:flex;gap:0;margin-top:4px">
+                <div class="toggle-wrap">
+                  <button class="toggle-opt" id="towel-yes" onclick="setTowel('yes')">あり</button>
+                  <button class="toggle-opt" id="towel-no" onclick="setTowel('no')">なし</button>
+                  <button class="toggle-opt on" id="towel-unknown" onclick="setTowel('unknown')">不明</button>
+                </div>
+              </div>
+            </div>
+            <div class="field no-border-b">
+              <div class="field-lbl">タオル補足</div>
+              <input id="f-towel-note" type="text" placeholder="レンタル可 など">
+            </div>
+          </div>
+        </div>
+
+        <div class="section-label">評価</div>
+
+        <div class="section-card">
+          <div class="section-head"><span class="section-head-icon">🌡️</span><span class="section-head-text">サウナ室</span></div>
+          <div class="rating-row"><span class="rating-name">温度・湿度</span><div class="half-stars" data-key="sauna_temp"></div><span class="hstar-val" id="v-sauna_temp">—</span></div>
+          <div class="rating-row"><span class="rating-name">広さ・収容数</span><div class="half-stars" data-key="sauna_size"></div><span class="hstar-val" id="v-sauna_size">—</span></div>
+          <div class="rating-row"><span class="rating-name">清潔感</span><div class="half-stars" data-key="sauna_clean"></div><span class="hstar-val" id="v-sauna_clean">—</span></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head"><span class="section-head-icon">🚿</span><span class="section-head-text">洗い場</span></div>
+          <div class="rating-row"><span class="rating-name">清潔感</span><div class="half-stars" data-key="wash_clean"></div><span class="hstar-val" id="v-wash_clean">—</span></div>
+          <div class="rating-row"><span class="rating-name">シャンプー類</span><div class="half-stars" data-key="wash_amenity"></div><span class="hstar-val" id="v-wash_amenity">—</span></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head"><span class="section-head-icon">💧</span><span class="section-head-text">水風呂</span></div>
+          <div class="rating-row"><span class="rating-name">温度・水質</span><div class="half-stars" data-key="water_temp"></div><span class="hstar-val" id="v-water_temp">—</span></div>
+          <div class="rating-row"><span class="rating-name">深さ・広さ</span><div class="half-stars" data-key="water_size"></div><span class="hstar-val" id="v-water_size">—</span></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head"><span class="section-head-icon">🌬️</span><span class="section-head-text">外気浴</span></div>
+          <div class="rating-row"><span class="rating-name">整い椅子</span><div class="half-stars" data-key="air_chair"></div><span class="hstar-val" id="v-air_chair">—</span></div>
+          <div class="rating-row"><span class="rating-name">環境・広さ</span><div class="half-stars" data-key="air_space"></div><span class="hstar-val" id="v-air_space">—</span></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head"><span class="section-head-icon">🏠</span><span class="section-head-text">施設全体</span></div>
+          <div class="rating-row"><span class="rating-name">清潔感</span><div class="half-stars" data-key="fac_clean"></div><span class="hstar-val" id="v-fac_clean">—</span></div>
+          <div class="rating-row"><span class="rating-name">コスパ</span><div class="half-stars" data-key="fac_cost"></div><span class="hstar-val" id="v-fac_cost">—</span></div>
+          <div class="rating-row"><span class="rating-name">スタッフ対応</span><div class="half-stars" data-key="fac_staff"></div><span class="hstar-val" id="v-fac_staff">—</span></div>
+          <div class="rating-row"><span class="rating-name">混雑度 🔴高い ↔ 🟢低い</span><div class="half-stars" data-key="fac_crowd"></div><span class="hstar-val" id="v-fac_crowd">—</span></div>
+        </div>
+
+        <div class="section-label">総合</div>
+        <div class="total-card">
+          <span class="total-lbl">⭐ 総合スコア</span>
+          <div class="total-right">
+            <span class="total-stars-str" id="total-stars-str">☆☆☆☆☆</span>
+            <span class="total-num" id="total-num">—</span>
+          </div>
+        </div>
+
+        <div class="section-label">タグ</div>
+        <div class="tags-outer" id="tags-outer"></div>
+
+        <button class="btn-main" onclick="openSheet()">投稿テキストを生成 →</button>
+      </div>
+    </div>
+
+    <!-- 履歴ページ -->
+    <div class="page" id="page-history">
+      <div class="hist-wrap" id="hist-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Sheet -->
+<div class="sheet-overlay" id="sheet" onclick="closeSheetOutside(event)">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">投稿テキスト</span>
+      <button class="sheet-close" onclick="closeSheet()">閉じる</button>
+    </div>
+    <div class="sheet-scroll">
+      <div class="tab-switch">
+        <button class="tab-sw active" onclick="switchOutput('google')">Google</button>
+        <button class="tab-sw" onclick="switchOutput('sauna')">サウナイキタイ</button>
+      </div>
+      <div class="output-text" id="output-text"></div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-copy" onclick="copyText()">コピー</button>
+      <button class="btn-share" onclick="shareText()">↗</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Rating keys ───
+const KEYS = ['sauna_temp','sauna_size','sauna_clean','wash_clean','wash_amenity','water_temp','water_size','air_chair','air_space','fac_clean','fac_cost','fac_staff','fac_crowd'];
+const ratings = {};
+KEYS.forEach(k => ratings[k] = 0);
+
+let durSelected = '';
+let towelState = 'unknown';
+let generatedTexts = {};
+let currentMode = 'google';
+
+// ─── Tag categories ───
+const TAG_CATS = [
+  { icon:'🌡️', name:'サウナ室', tags:['ドライサウナ','スチームサウナ','塩サウナ','薬草サウナ','テルマリウム','フィンランド式','ロウリュあり','セルフロウリュ可','アウフグースあり','熱波師在籍','オートロウリュ','高温（100℃超）','低温（80℃以下）','2段以上あり','広い','混みやすい'] },
+  { icon:'💧', name:'水風呂', tags:['シングル（1桁℃）','15℃以下','16〜18℃','深め','浅め','広め','狭め','かけ流し','井戸水','軟水','シルク水','複数槽あり','バイブラあり','水風呂なし'] },
+  { icon:'🌬️', name:'外気浴・ととのい', tags:['外気浴あり','屋外スペース広め','インフィニティチェア','ととのい椅子充実','ハンモックあり','寝転びスペースあり','夜景あり','緑あり','静か','外気浴なし'] },
+  { icon:'🚿', name:'洗い場・アメニティ', tags:['シャンプー備付','コンディショナー備付','ボディソープ備付','ミルボン等高品質','洗い場広め','洗い場混みやすい','タオル無料','タオルレンタル','館内着あり','ドライヤー充実'] },
+  { icon:'🏠', name:'施設・設備', tags:['露天風呂あり','炭酸泉あり','岩盤浴あり','ジャグジーあり','プールあり','マンガあり','漫画コーナー充実','仮眠室あり','個室あり','貸切あり','Wi-Fiあり','充電可','バリアフリー','男女入替あり','混浴あり','女性専用時間あり'] },
+  { icon:'🍽️', name:'飲食・館内サービス', tags:['サウナ飯あり','食事が美味しい','サウナドリンクあり','オロポあり','水素水あり','アイス販売','ビール飲める','食堂・レストランあり','自販機充実','休憩スペース広い'] },
+  { icon:'📍', name:'アクセス・料金', tags:['駅近（徒歩5分以内）','駅近（徒歩10分以内）','駐車場あり','駐車場無料','深夜営業','24時間営業','早朝から営業','コスパ高い','会員制度あり','回数券あり','クレカ払い可','PayPay可'] },
+  { icon:'✨', name:'雰囲気・その他', tags:['常連が多い','初心者にやさしい','スタッフ親切','静かな雰囲気','賑やかな雰囲気','こだわりを感じる','リピート確定','清潔感抜群','混雑注意','空いてる','穴場','インスタ映え'] },
+];
+
+// ─── Build tag UI ───
+function buildTags() {
+  const outer = document.getElementById('tags-outer');
+  outer.innerHTML = '';
+  TAG_CATS.forEach((cat, ci) => {
+    const div = document.createElement('div');
+    div.className = 'tag-category';
+    div.innerHTML = `
+      <div class="tag-cat-header" onclick="toggleCat(${ci})">
+        <span>${cat.icon} ${cat.name}</span>
+        <span class="tag-cat-arrow" id="cat-arrow-${ci}">▼</span>
+      </div>
+      <div class="tag-cat-body" id="cat-body-${ci}">
+        ${cat.tags.map(t => `<div class="tag" onclick="toggleTag(this)">${t}</div>`).join('')}
+      </div>`;
+    outer.appendChild(div);
+  });
+}
+
+function toggleCat(ci) {
+  const body = document.getElementById('cat-body-'+ci);
+  const arrow = document.getElementById('cat-arrow-'+ci);
+  const open = body.classList.toggle('open');
+  arrow.classList.toggle('open', open);
+}
+
+function toggleTag(el) { el.classList.toggle('on'); }
+function getActiveTags() {
+  return [...document.querySelectorAll('#tags-outer .tag.on')].map(t => t.textContent);
+}
+
+// ─── Duration ───
+function selectDur(btn, val) {
+  document.querySelectorAll('.dur-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  durSelected = val;
+}
+
+// ─── Towel ───
+function setTowel(val) {
+  towelState = val;
+  ['yes','no','unknown'].forEach(v => {
+    document.getElementById('towel-'+v).classList.toggle('on', v === val);
+  });
+}
+
+// ─── Half-star rating ───
+function starSVG(fill) {
+  // fill: 'full', 'half', 'empty'
+  const colors = { full: '#f4c542', half: 'url(#hg)', empty: 'rgba(255,255,255,0.15)' };
+  return `<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="hg" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="50%" stop-color="#f4c542"/><stop offset="50%" stop-color="rgba(255,255,255,0.15)"/>
+    </linearGradient></defs>
+    <polygon points="16,3 20.1,12.2 30,13.5 23,20.3 24.7,30 16,25.4 7.3,30 9,20.3 2,13.5 11.9,12.2"
+      fill="${colors[fill]}" stroke="none"/>
+  </svg>`;
+}
+
+function initStars() {
+  document.querySelectorAll('.half-stars').forEach(el => {
+    const key = el.dataset.key;
+    for (let i = 1; i <= 5; i++) {
+      const star = document.createElement('div');
+      star.className = 'hstar';
+      star.innerHTML = starSVG('empty');
+      star.dataset.idx = i;
+      const left = document.createElement('div');
+      left.className = 'hstar-left';
+      left.addEventListener('click', () => setRating(key, i - 0.5));
+      const right = document.createElement('div');
+      right.className = 'hstar-right';
+      right.addEventListener('click', () => setRating(key, i));
+      star.appendChild(left);
+      star.appendChild(right);
+      el.appendChild(star);
+    }
+  });
+}
+
+function setRating(key, val) {
+  ratings[key] = (ratings[key] === val) ? 0 : val;
+  renderStars(key);
+  updateTotal();
+}
+
+function renderStars(key) {
+  const el = document.querySelector(`.half-stars[data-key="${key}"]`);
+  if (!el) return;
+  const val = ratings[key];
+  el.querySelectorAll('.hstar').forEach((star, i) => {
+    const idx = i + 1;
+    let fill = 'empty';
+    if (val >= idx) fill = 'full';
+    else if (val >= idx - 0.5) fill = 'half';
+    star.querySelector('svg').outerHTML;
+    star.innerHTML = starSVG(fill);
+    const left = document.createElement('div');
+    left.className = 'hstar-left';
+    left.addEventListener('click', () => setRating(key, idx - 0.5));
+    const right = document.createElement('div');
+    right.className = 'hstar-right';
+    right.addEventListener('click', () => setRating(key, idx));
+    star.appendChild(left);
+    star.appendChild(right);
+  });
+  const vEl = document.getElementById('v-'+key);
+  if (vEl) vEl.textContent = val > 0 ? val.toFixed(1) : '—';
+}
+
+function updateTotal() {
+  const vals = KEYS.map(k => ratings[k]).filter(v => v > 0);
+  if (!vals.length) {
+    document.getElementById('total-stars-str').textContent = '☆☆☆☆☆';
+    document.getElementById('total-num').textContent = '—';
+    return;
+  }
+  const avg = vals.reduce((a,b)=>a+b,0)/vals.length;
+  const rounded = Math.round(avg * 2) / 2;
+  let str = '';
+  for (let i = 1; i <= 5; i++) {
+    if (rounded >= i) str += '★';
+    else if (rounded >= i - 0.5) str += '⯨';
+    else str += '☆';
+  }
+  document.getElementById('total-stars-str').textContent = str;
+  document.getElementById('total-num').textContent = avg.toFixed(2);
+}
+
+// ─── Tab ───
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['form','history'][i]===tab));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  if (tab==='history') renderHistory();
+}
+
+// ─── Text generation ───
+function hStarStr(val) {
+  if (!val) return '☆☆☆☆☆';
+  let s = '';
+  for (let i=1;i<=5;i++) {
+    if (val>=i) s+='★';
+    else if (val>=i-0.5) s+='⯨';
+    else s+='☆';
+  }
+  return s;
+}
+
+function buildTexts() {
+  const name = document.getElementById('f-name').value || '施設名';
+  const dateRaw = document.getElementById('f-date').value;
+  const date = dateRaw ? dateRaw.replace(/-/g,'.') : '----.--.--';
+  const price = document.getElementById('f-price').value;
+  const saunaPrice = document.getElementById('f-sauna-price').value;
+  const towelNote = document.getElementById('f-towel-note').value;
+
+  const priceStr = price ? `${price}円` : '---';
+  const saunaPriceStr = saunaPrice ? `サウナ料 ${saunaPrice}円別途` : '（サウナ料込み）';
+  const towelLabel = towelState==='yes' ? 'あり' : towelState==='no' ? 'なし' : '不明';
+  const towelStr = `タオル：${towelLabel}${towelNote ? '（'+towelNote+'）':''}`;
+  const dur = durSelected || '—';
+
+  const vals = KEYS.map(k=>ratings[k]).filter(v=>v>0);
+  const avg = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0;
+  const totalStr = avg>0 ? `${hStarStr(avg)} (${avg.toFixed(2)})` : '未評価';
+
+  const activeTags = getActiveTags();
+  const tagStr = activeTags.length ? activeTags.map(t=>'#'+t.replace(/^#/,'')).join('　') : '';
+
+  const google =
+`【${name}】
+訪問日：${date}　滞在：${dur}
+料金：${priceStr}　${saunaPriceStr}
+${towelStr}
+
+🌡️ サウナ室
+　温度・湿度　${hStarStr(ratings.sauna_temp)} ${ratings.sauna_temp||'—'}
+　広さ・収容　${hStarStr(ratings.sauna_size)} ${ratings.sauna_size||'—'}
+　清潔感　　　${hStarStr(ratings.sauna_clean)} ${ratings.sauna_clean||'—'}
+
+🚿 洗い場
+　清潔感　　　${hStarStr(ratings.wash_clean)} ${ratings.wash_clean||'—'}
+　シャンプー類 ${hStarStr(ratings.wash_amenity)} ${ratings.wash_amenity||'—'}
+
+💧 水風呂
+　温度・水質　${hStarStr(ratings.water_temp)} ${ratings.water_temp||'—'}
+　深さ・広さ　${hStarStr(ratings.water_size)} ${ratings.water_size||'—'}
+
+🌬️ 外気浴
+　整い椅子　　${hStarStr(ratings.air_chair)} ${ratings.air_chair||'—'}
+　環境・広さ　${hStarStr(ratings.air_space)} ${ratings.air_space||'—'}
+
+🏠 施設全体
+　清潔感　　　${hStarStr(ratings.fac_clean)} ${ratings.fac_clean||'—'}
+　コスパ　　　${hStarStr(ratings.fac_cost)} ${ratings.fac_cost||'—'}
+　スタッフ対応 ${hStarStr(ratings.fac_staff)} ${ratings.fac_staff||'—'}
+　混雑度　　　${hStarStr(ratings.fac_crowd)} ${ratings.fac_crowd||'—'}
+
+─────────────
+⭐ 総合　${totalStr}
+─────────────
+${tagStr}`;
+
+  const sauna =
+`【${name}】${date} / ${dur}
+料金：${priceStr} ${saunaPriceStr}
+${towelStr}
+
+🌡️ サウナ室
+　温度・湿度 ${hStarStr(ratings.sauna_temp)} 広さ ${hStarStr(ratings.sauna_size)} 清潔感 ${hStarStr(ratings.sauna_clean)}
+🚿 洗い場
+　清潔感 ${hStarStr(ratings.wash_clean)} シャンプー類 ${hStarStr(ratings.wash_amenity)}
+💧 水風呂
+　温度・水質 ${hStarStr(ratings.water_temp)} 深さ・広さ ${hStarStr(ratings.water_size)}
+🌬️ 外気浴
+　整い椅子 ${hStarStr(ratings.air_chair)} 環境・広さ ${hStarStr(ratings.air_space)}
+🏠 施設全体
+　清潔感 ${hStarStr(ratings.fac_clean)} コスパ ${hStarStr(ratings.fac_cost)} スタッフ ${hStarStr(ratings.fac_staff)} 混雑 ${hStarStr(ratings.fac_crowd)}
+
+⭐ 総合 ${totalStr}
+${tagStr}`;
+
+  return { google, sauna, name, date, priceStr, saunaPriceStr, avg };
+}
+
+function openSheet() {
+  const { google, sauna, name, date, priceStr, avg } = buildTexts();
+  generatedTexts = { google, sauna };
+  currentMode = 'google';
+  document.getElementById('output-text').textContent = google;
+  document.querySelectorAll('.tab-sw').forEach((t,i) => t.classList.toggle('active', i===0));
+  document.getElementById('sheet').classList.add('open');
+  saveRecord(name, date, priceStr, avg);
+}
+function closeSheet() { document.getElementById('sheet').classList.remove('open'); }
+function closeSheetOutside(e) { if(e.target===document.getElementById('sheet')) closeSheet(); }
+function switchOutput(mode) {
+  currentMode = mode;
+  document.getElementById('output-text').textContent = generatedTexts[mode]||'';
+  document.querySelectorAll('.tab-sw').forEach((t,i) => t.classList.toggle('active',['google','sauna'][i]===mode));
+}
+function copyText() {
+  const text = document.getElementById('output-text').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.btn-copy');
+    btn.textContent = '✓ コピー完了';
+    setTimeout(()=>btn.textContent='コピー', 1800);
+  });
+}
+function shareText() {
+  const text = document.getElementById('output-text').textContent;
+  if (navigator.share) navigator.share({text}).catch(()=>{});
+  else copyText();
+}
+
+// ─── History ───
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('sauna_history')||'[]'); } catch { return []; }
+}
+function saveRecord(name, date, price, avg) {
+  if (!name || name==='施設名') return;
+  const hist = getHistory();
+  hist.unshift({
+    id: Date.now(), name, date, price, avg: Math.round(avg*100)/100,
+    ratings: {...ratings},
+    tags: getActiveTags(),
+    dur: durSelected,
+    towel: towelState,
+    towelNote: document.getElementById('f-towel-note').value,
+    saunaPrice: document.getElementById('f-sauna-price').value
+  });
+  localStorage.setItem('sauna_history', JSON.stringify(hist.slice(0,200)));
+}
+function renderHistory() {
+  const hist = getHistory();
+  const el = document.getElementById('hist-list');
+  if (!hist.length) {
+    el.innerHTML='<div class="hist-empty">まだ記録がありません<br>🧖 サウナを訪問して記録しよう</div>';
+    return;
+  }
+  el.innerHTML = hist.map(r=>{
+    const rounded = Math.round((r.avg||0)*2)/2;
+    let stars='';
+    for(let i=1;i<=5;i++){
+      if(rounded>=i)stars+='★';
+      else if(rounded>=i-0.5)stars+='⯨';
+      else stars+='☆';
+    }
+    return `<div class="hist-card" onclick="loadRecord(${r.id})">
+      <button class="hist-del" onclick="deleteRecord(event,${r.id})">×</button>
+      <div class="hist-name">${r.name}</div>
+      <div class="hist-meta">${r.date}　${r.price}　${r.dur||''}</div>
+      <div class="hist-score">
+        <span class="hist-stars">${stars}</span>
+        <span class="hist-num">${r.avg?r.avg.toFixed(2):'—'}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+function loadRecord(id) {
+  const r = getHistory().find(h=>h.id===id);
+  if(!r) return;
+  document.getElementById('f-name').value = r.name||'';
+  document.getElementById('f-date').value = (r.date||'').replace(/\./g,'-');
+  const priceVal = (r.price||'').replace('円','');
+  document.getElementById('f-price').value = priceVal;
+  document.getElementById('f-sauna-price').value = r.saunaPrice||'';
+  document.getElementById('f-towel-note').value = r.towelNote||'';
+  durSelected = r.dur||'';
+  document.querySelectorAll('.dur-btn').forEach(b => b.classList.toggle('on', b.textContent===durSelected));
+  setTowel(r.towel||'unknown');
+  KEYS.forEach(k=>{ ratings[k]=r.ratings?.[k]||0; renderStars(k); });
+  document.querySelectorAll('#tags-outer .tag').forEach(t => {
+    t.classList.toggle('on', (r.tags||[]).includes(t.textContent));
+  });
+  updateTotal();
+  switchTab('form');
+}
+function deleteRecord(e,id){
+  e.stopPropagation();
+  if(!confirm('この記録を削除しますか？')) return;
+  const hist = getHistory().filter(h=>h.id!==id);
+  localStorage.setItem('sauna_history',JSON.stringify(hist));
+  renderHistory();
+}
+function clearForm() {
+  document.getElementById('f-name').value='';
+  document.getElementById('f-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('f-price').value='';
+  document.getElementById('f-sauna-price').value='';
+  document.getElementById('f-towel-note').value='';
+  durSelected='';
+  document.querySelectorAll('.dur-btn').forEach(b=>b.classList.remove('on'));
+  setTowel('unknown');
+  KEYS.forEach(k=>{ ratings[k]=0; renderStars(k); });
+  document.querySelectorAll('#tags-outer .tag').forEach(t=>t.classList.remove('on'));
+  updateTotal();
+}
+
+// ─── Init ───
+buildTags();
+initStars();
+document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
